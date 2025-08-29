@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kalkulator</title>
+  <style>
+    :root {
+      --bg: #0f172a;       /* slate-900 */
+      --panel: #111827;    /* gray-900 */
+      --panel-2: #1f2937;  /* gray-800 */
+      --text: #e5e7eb;     /* gray-200 */
+      --muted: #9ca3af;    /* gray-400 */
+      --accent: #22d3ee;   /* cyan-400 */
+      --accent-2: #38bdf8; /* sky-400 */
+      --danger: #ef4444;   /* red-500 */
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, Noto Sans, "Apple Color Emoji", "Segoe UI Emoji";
+      background: radial-gradient(1200px 800px at 70% -10%, #0ea5e980, transparent 60%),
+                  radial-gradient(1000px 600px at -10% 110%, #06b6d480, transparent 60%),
+                  var(--bg);
+      color: var(--text);
+      display: grid; place-items: center; padding: 24px;
+    }
+    .app {
+      width: 100%; max-width: 420px; background: linear-gradient(180deg, var(--panel), var(--panel-2));
+      border-radius: 20px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.04);
+      border: 1px solid rgb(255 255 255 / 0.06);
+      overflow: hidden;
+    }
+    .header {
+      display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border-bottom: 1px solid rgb(255 255 255 / 0.06);
+    }
+    .title { font-weight: 700; letter-spacing: 0.4px; }
+    .badges { display: flex; gap: 8px; align-items: center; }
+    .chip { font-size: 12px; padding: 6px 10px; border-radius: 999px; background: rgb(255 255 255 / 0.06); color: var(--muted); border: 1px solid rgb(255 255 255 / 0.08) }
+
+    .display {
+      padding: 18px; text-align: right; min-height: 120px; display: grid; align-content: center; gap: 6px;
+      background: linear-gradient(180deg, rgb(255 255 255 / 0.02), transparent);
+    }
+    .expression { font-size: 16px; color: var(--muted); min-height: 20px; word-wrap: break-word; word-break: break-all; }
+    .result { font-size: clamp(28px, 6vw, 44px); font-weight: 700; letter-spacing: 0.5px; }
+
+    .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 18px; }
+    button {
+      appearance: none; border: none; border-radius: 14px; padding: 16px; font-size: 18px; font-weight: 600; color: var(--text);
+      background: rgb(255 255 255 / 0.06); cursor: pointer; transition: transform 0.06s ease, background 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 6px 14px rgb(0 0 0 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.05);
+    }
+    button:active { transform: translateY(1px) scale(0.99); }
+    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .op { background: linear-gradient(180deg, rgb(34 211 238 / 0.15), rgb(56 189 248 / 0.10)); border: 1px solid rgb(34 211 238 / 0.35); }
+    .accent { background: linear-gradient(180deg, var(--accent), var(--accent-2)); color: #0b1220; }
+    .danger { background: linear-gradient(180deg, #f87171, #ef4444); color: #0b1220; }
+    .span-2 { grid-column: span 2; }
+
+    .footer { padding: 10px 16px 18px; font-size: 12px; color: var(--muted); text-align: center; }
+
+    @media (max-width: 360px) { .keys { gap: 8px; } button { padding: 14px; font-size: 17px; } }
+  </style>
+</head>
+<body>
+  <main class="app" aria-label="Kalkulator">
+    <div class="header">
+      <div class="title">Kalkulator</div>
+      <div class="badges">
+        <span class="chip" aria-hidden="true">HTML</span>
+        <span class="chip" aria-hidden="true">Keyboard ✓</span>
+      </div>
+    </div>
+    <section class="display" aria-live="polite">
+      <div id="expr" class="expression" title="Ekspresi"></div>
+      <div id="res" class="result" title="Hasil">0</div>
+    </section>
+
+    <section class="keys">
+      <button class="danger" data-action="clear" aria-label="Bersihkan">AC</button>
+      <button data-action="del" aria-label="Hapus satu">DEL</button>
+      <button data-value="(" aria-label="Buka kurung">(</button>
+      <button data-value=")" aria-label="Tutup kurung">)</button>
+
+      <button data-action="percent" aria-label="Persen">%</button>
+      <button data-action="invert" aria-label="Balik tanda">±</button>
+      <button data-value="/" class="op" aria-label="Bagi">÷</button>
+      <button data-value="*" class="op" aria-label="Kali">×</button>
+
+      <button data-value="7">7</button>
+      <button data-value="8">8</button>
+      <button data-value="9">9</button>
+      <button data-value="-" class="op" aria-label="Kurang">−</button>
+
+      <button data-value="4">4</button>
+      <button data-value="5">5</button>
+      <button data-value="6">6</button>
+      <button data-value="+" class="op" aria-label="Tambah">+</button>
+
+      <button data-value="1">1</button>
+      <button data-value="2">2</button>
+      <button data-value="3">3</button>
+      <button class="accent" data-action="equals" aria-label="Sama dengan">=</button>
+
+      <button class="span-2" data-value="0">0</button>
+      <button data-value=".">.</button>
+      <button class="accent" data-action="equals" aria-label="Sama dengan duplikat">=</button>
+    </section>
+
+    <div class="footer">Gunakan tombol atau keyboard: 0-9, + - * / ( ) .  Enter =, Backspace = DEL, Esc = AC.</div>
+  </main>
+
+  <script>
+    const exprEl = document.getElementById('expr');
+    const resEl  = document.getElementById('res');
+
+    let expr = '';
+
+    function setExpr(v) {
+      expr = v;
+      exprEl.textContent = expr;
+    }
+
+    function append(val) {
+      // Tidak izinkan dua operator berturut-turut (kecuali minus setelah operator untuk angka negatif)
+      const ops = '+-*/.';
+      if (!expr && (val === '*' || val === '/' || val === '.')) return; // awal tidak boleh */.
+      const last = expr.slice(-1);
+      if (ops.includes(last) && ops.includes(val)) {
+        if (!(last !== '-' && val === '-')) return; // izinkan ekspresi seperti 5*-3
+      }
+      setExpr(expr + val);
+      preview();
+    }
+
+    function clearAll() {
+      setExpr('');
+      resEl.textContent = '0';
+    }
+
+    function delOne() {
+      setExpr(expr.slice(0, -1));
+      preview();
+    }
+
+    function toPercent() {
+      // Ubah angka terakhir menjadi persen (bagi 100)
+      if (!expr) return;
+      // temukan segmen angka terakhir (termasuk desimal) atau kurung tutup tidak diolah
+      const m = expr.match(/(\d*\.?\d+)(?!.*\d)/);
+      if (!m) return;
+      const start = expr.lastIndexOf(m[1]);
+      const before = expr.slice(0, start);
+      const after = expr.slice(start + m[1].length);
+      const num = parseFloat(m[1]);
+      if (isNaN(num)) return;
+      const replaced = '(' + (num / 100) + ')';
+      setExpr(before + replaced + after);
+      preview();
+    }
+
+    function invertSign() {
+      // Balik tanda angka terakhir
+      const m = expr.match(/(\(?-?\d*\.?\d+\)?)(?!.*\d)/);
+      if (!m) return;
+      const start = expr.lastIndexOf(m[1]);
+      const before = expr.slice(0, start);
+      const token = m[1];
+      const after = expr.slice(start + token.length);
+      let out = token;
+      if (token.startsWith('(-') && token.endsWith(')')) {
+        out = token.slice(2, -1); // ( -x ) -> x
+      } else if (token.startsWith('-')) {
+        out = token.slice(1);
+      } else {
+        out = '(-' + token.replace(/[()]/g, '') + ')';
+      }
+      setExpr(before + out + after);
+      preview();
+    }
+
+    function sanitizeForEval(input) {
+      // Hanya izinkan digit, operator dasar, titik, spasi, dan kurung
+      const allowed = /^[0-9+\-*/().%\s]*$/;
+      if (!allowed.test(input)) return null;
+      // Ganti tanda persen mentah menjadi /100 pada angka terakhir (fallback)
+      // (sudah ditangani tombol %, tapi ini berjaga-jaga)
+      const safe = input.replace(/(\d*\.?\d+)%/g, '($1/100)');
+      return safe;
+    }
+
+    function evaluateNow() {
+      if (!expr) return '0';
+      const safe = sanitizeForEval(expr);
+      if (safe == null) return 'Salah';
+      try {
+        // Gunakan Function alih-alih eval dan bulatkan ke presisi yang wajar
+        const val = Function('return (' + safe + ')')();
+        if (typeof val !== 'number' || !isFinite(val)) return 'Salah';
+        return formatNumber(val);
+      } catch (_) {
+        return 'Salah';
+      }
+    }
+
+    function formatNumber(n) {
+      // Hindari tampilan 0.30000000004
+      const fixed = Number.parseFloat(n.toPrecision(12));
+      return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 10 }).format(fixed);
+    }
+
+    function preview() {
+      const out = evaluateNow();
+      resEl.textContent = out;
+    }
+
+    function equals() {
+      const out = evaluateNow();
+      if (out === 'Salah') return;
+      // Ambil nilai numerik tanpa pemisah ribuan kembali sebagai ekspresi baru
+      const normalized = String(Function('return ' + (sanitizeForEval(expr) || '0'))());
+      setExpr(normalized);
+      resEl.textContent = out;
+    }
+
+    document.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const val = btn.getAttribute('data-value');
+        const action = btn.getAttribute('data-action');
+        if (val != null) return append(val);
+        if (action === 'clear') return clearAll();
+        if (action === 'del') return delOne();
+        if (action === 'percent') return toPercent();
+        if (action === 'invert') return invertSign();
+        if (action === 'equals') return equals();
+      });
+    });
+
+    window.addEventListener('keydown', (e) => {
+      const k = e.key;
+      if ((/^[0-9.+\-*/() ]$/).test(k)) {
+        append(k);
+      } else if (k === 'Enter' || k === '=') {
+        e.preventDefault();
+        equals();
+      } else if (k === 'Backspace') {
+        delOne();
+      } else if (k === 'Escape') {
+        clearAll();
+      } else if (k === '%') {
+        toPercent();
+      }
+    });
+  </script>
+</body>
+</html>
